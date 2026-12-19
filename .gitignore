@@ -1,0 +1,21 @@
+# dependencies and build output
+node_modules/
+dist/
+.aws-sam/
+
+# local configuration and secrets
+.env
+.env.*
+!.env.example
+samconfig.toml
+*.pem
+*.key
+.aws/
+credentials
+
+# editor and OS files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log

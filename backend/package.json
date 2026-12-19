@@ -1,0 +1,7 @@
+{
+  "name": "fog-mode-backend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Fog Mode Lambda: connection-risk calculation. No runtime dependencies."
+}

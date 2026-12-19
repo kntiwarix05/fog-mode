@@ -1,0 +1,61 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: Fog Mode - connection-risk API (API Gateway HTTP API + Lambda)
+
+Parameters:
+  AllowedOrigins:
+    Type: CommaDelimitedList
+    Default: "http://localhost:5173"
+    Description: >-
+      Origins allowed to call the API from a browser (CORS). Start with localhost,
+      then add your deployed Amplify URL, e.g. https://main.xxxxxxxx.amplifyapp.com
+
+Globals:
+  Function:
+    Runtime: nodejs22.x
+    Architectures: [arm64]
+    MemorySize: 128
+    Timeout: 5
+
+Resources:
+  FogModeApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      CorsConfiguration:
+        AllowOrigins: !Ref AllowedOrigins
+        AllowMethods: [POST, OPTIONS]
+        AllowHeaders: [Content-Type]
+        MaxAge: 600
+      # Keeps accidental or abusive traffic from running up a bill.
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 20
+        ThrottlingRateLimit: 10
+
+  ConnectionFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Description: Fog Mode connection-risk calculation
+      CodeUri: backend/
+      Handler: handler.handler
+      Events:
+        CheckConnection:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref FogModeApi
+            Path: /connection
+            Method: POST
+
+  # Keep logs for a week only, so they do not accumulate.
+  ConnectionFunctionLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${ConnectionFunction}"
+      RetentionInDays: 7
+
+Outputs:
+  ApiUrl:
+    Description: Base URL for VITE_API_URL (no trailing slash)
+    Value: !Sub "https://${FogModeApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}"
+  FunctionName:
+    Description: Lambda function name (show this in the demo)
+    Value: !Ref ConnectionFunction
